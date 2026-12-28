@@ -131,7 +131,7 @@ photo tilting, second face, log tampering, lockout, no stored images, moving-hea
 
 - `docs/LiveGuard_Project_Report.docx` / `.pdf` — the project report (design, implementation, tasks performed, testing, limitations).
 - `docs/LiveGuard_Presentation.pptx` — 13 slides with speaker notes.
-- `docs/build_report.py`, `docs/build_slides.py` — scripts that rebuild both files (`pip install python-docx python-pptx`).
+- `docs/build_slides.py` — script that rebuilds the slides (`pip install python-pptx`).
 
 ## Diagrams
 
