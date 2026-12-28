@@ -22,11 +22,25 @@ package, one file per module of the architecture:
     config.py         all thresholds
 """
 
+import os
 import sys
 import time
 import argparse
+import subprocess
 
-import cv2
+if __name__ == "__main__":
+    print("Starting LiveGuard, please wait a few seconds...", flush=True)
+
+try:
+    import cv2
+except ModuleNotFoundError:
+    # OpenCV is installed only in the project's own Python (.venv). If the file
+    # was started with another Python, start it again with the right one.
+    folder = os.path.dirname(os.path.abspath(__file__))
+    venv_python = os.path.join(folder, ".venv", "Scripts", "python.exe")
+    if __name__ != "__main__" or sys.prefix != sys.base_prefix or not os.path.isfile(venv_python):
+        raise
+    sys.exit(subprocess.call([venv_python] + sys.argv))
 
 from liveguard import config, input_module, ui, report, audit_log
 from liveguard.face_tracker import FaceTracker
