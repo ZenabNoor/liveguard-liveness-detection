@@ -1,7 +1,7 @@
 """
 Builds the diagrams.net (draw.io) source of the analysis diagrams:
 
-    ER diagram, DFD level 0 (context), DFD level 1, Use-case + misuse-case
+    ER diagram, DFD level 0 (context), DFD level 1, Use case
 
 Output: docs/diagrams/liveguard_diagrams.drawio  (one page per diagram)
         docs/diagrams/drawio_pages/<page>.xml    (one mxGraphModel per page)
@@ -62,191 +62,142 @@ def title(page, text, sub=""):
 # ---------------------------------------------------------------------------
 def er_diagram():
     page = Page("ER Diagram")
-    title(page, "LiveGuard - Entity Relationship Diagram",
-          "Data handled in one verification session. Stored as CSV files (no images or video).")
+    title(page, "LiveGuard - ER Diagram", "The data of one verification session. No pictures are stored.")
 
-    def entity(name, x, y, rows, colour, width=250):
-        head = ("swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;"
+    def entity(name, x, y, rows, colour, width=220):
+        head = ("swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;"
                 "resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;"
-                "fillColor=%s;strokeColor=#3b4b5c;swimlaneFillColor=#ffffff;fontSize=12;" % colour + INK)
-        parent = page.box(name, x, y, width, 28 + 22 * len(rows), head)
+                "fillColor=%s;strokeColor=#3b4b5c;swimlaneFillColor=#ffffff;fontSize=14;" % colour + INK)
+        parent = page.box(name, x, y, width, 32 + 26 * len(rows), head)
         for number, row in enumerate(rows):
             bold = "fontStyle=5;" if row.startswith("PK") else ("fontStyle=2;" if row.startswith("FK") else "")
-            page.box(row, 0, 28 + 22 * number, width, 22,
-                     "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;"
-                     "overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;"
+            page.box(row, 0, 32 + 26 * number, width, 26,
+                     "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;"
+                     "overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=13;"
                      + bold + INK, parent)
         return parent
 
-    session = entity("SESSION  (logs/audit_log.csv)", 460, 250, [
-        "PK  seq : integer", "session_id : text (random nonce)", "time : datetime", "epoch : integer",
-        "status : PASSED | FAILED | REVIEW", "risk_score : 0..100", "challenges : text summary",
-        "flags : text summary", "duration_s : decimal", "FK  prev_mac -> SESSION.mac", "mac : HMAC-SHA256"],
-        "#fdecc8")
-    challenge = entity("CHALLENGE_RESULT", 60, 90, [
-        "PK  session_id + order_no", "type : BLINK | TURN_LEFT | ...", "target : integer (blink count)",
-        "delay : random seconds", "passed : boolean", "reason : text", "time_taken : seconds"], "#dcf2e1")
-    baseline = entity("BASELINE  (calibration)", 60, 330, [
-        "PK  session_id", "ear : normal eye ratio", "ear_threshold : decimal",
-        "yaw : normal head ratio", "shape : face height / width"], "#e6defa")
-    indicator = entity("VIDEO_INDICATOR", 860, 90, [
-        "PK  session_id + name", "kind : temporal | frame", "value : decimal", "limit : decimal",
-        "flagged : boolean", "weight : risk points", "strong : boolean"], "#fbdada")
-    frame = entity("FRAME_RECORD  (reports/session_id.csv)", 860, 330, [
-        "PK  session_id + time", "phase : text", "challenge : text", "face_count : integer",
-        "ear, mar, yaw : decimal", "frame_diff : decimal", "sharpness : decimal", "brightness : decimal"],
-        "#dbe9f8", 270)
-    key = entity("SECRET_KEY  (logs/secret.key)", 460, 90, [
-        "PK  key : 256-bit random", "created on first run", "never uploaded to GitHub"], "#eceff2")
-    config = entity("CONFIG  (liveguard/config.py)", 60, 540, [
-        "thresholds (EAR, yaw, MAR)", "time limits", "indicator limits + weights",
-        "risk score limits", "lockout settings"], "#d5f0ef")
+    session = entity("SESSION", 475, 100, [
+        "PK  session_id", "time", "status", "risk_score", "duration", "prev_mac", "mac"], "#fdecc8")
+    challenge = entity("CHALLENGE", 80, 113, [
+        "PK, FK  session_id", "PK  challenge_no", "type", "passed", "reason", "time_taken"], "#dcf2e1")
+    indicator = entity("VIDEO CHECK", 870, 113, [
+        "PK, FK  session_id", "PK  check_name", "value", "limit", "flagged", "weight"], "#fbdada")
+    frame = entity("FRAME", 475, 430, [
+        "PK, FK  session_id", "PK  time", "eye ratio (EAR)", "mouth ratio (MAR)", "head turn (yaw)"], "#dbe9f8")
 
-    er = "edgeStyle=entityRelationEdgeStyle;html=1;endSize=10;startSize=10;"
-    page.link(session, challenge, "has 0..3", er + "startArrow=ERmandOne;endArrow=ERzeroToMany;")
-    page.link(session, baseline, "has 0..1", er + "startArrow=ERmandOne;endArrow=ERzeroToOne;")
-    page.link(session, indicator, "produces 7", er + "startArrow=ERmandOne;endArrow=ERoneToMany;")
-    page.link(session, frame, "records many", er + "startArrow=ERmandOne;endArrow=ERoneToMany;")
-    page.link(key, session, "signs", "html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endSize=10;startSize=10;")
-    page.link(config, baseline, "sets limits for", "html=1;dashed=1;endArrow=open;")
-    page.box("prev_mac of each row = mac of the row before it (self-relationship = the hash chain)",
-             430, 535, 320, 50, "shape=note;whiteSpace=wrap;html=1;size=12;fillColor=#fff8dc;strokeColor=#c98a12;"
-             "fontSize=10;" + INK)
+    many = "html=1;endSize=12;startSize=12;fontSize=13;startArrow=ERmandOne;"
+    page.link(session, challenge, "has", many + "endArrow=ERzeroToMany;")
+    page.link(session, indicator, "has", many + "endArrow=ERoneToMany;")
+    page.link(session, frame, "has", many + "endArrow=ERoneToMany;")
     return page
 
 
 # ---------------------------------------------------------------------------
-ENTITY = "rounded=0;whiteSpace=wrap;html=1;fillColor=#eceff2;strokeColor=#3b4b5c;fontStyle=1;fontSize=12;" + INK
-PROCESS = "ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#3b4b5c;" + INK
+ENTITY = "rounded=0;whiteSpace=wrap;html=1;fillColor=#eceff2;strokeColor=#3b4b5c;fontStyle=1;fontSize=13;" + INK
+PROCESS = "ellipse;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#3b4b5c;" + INK
 STORE = ("shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;fillColor=#fff8dc;strokeColor=#c98a12;"
-         "fontSize=11;" + INK)
-FLOW = "html=1;endArrow=block;endFill=1;rounded=1;"
+         "fontSize=13;" + INK)
+FLOW = "html=1;endArrow=block;endFill=1;rounded=1;fontSize=12;"
 
 
 def dfd_context():
     page = Page("DFD Level 0")
-    title(page, "LiveGuard - Data Flow Diagram, Level 0 (Context)",
-          "The whole system as one process and the people it exchanges data with.")
-    user = page.box("User<br><span style='font-weight:normal'>(person being verified)</span>", 70, 330, 190, 80, ENTITY)
-    system = page.box("<b>0</b><br><b>LiveGuard</b><br>Liveness Detection and<br>Video Manipulation<br>Analysis System",
-                      470, 250, 240, 240, PROCESS + "fillColor=#dbe9f8;fontSize=13;")
-    admin = page.box("Administrator / Reviewer", 910, 330, 200, 80, ENTITY)
-    camera = page.box("Webcam / video file", 495, 90, 190, 60, ENTITY)
+    title(page, "LiveGuard - Data Flow Diagram, Level 0", "The whole system as one process.")
+    user = page.box("User", 90, 200, 160, 80, ENTITY)
+    system = page.box("<b>0</b><br><b>LiveGuard</b><br>Liveness Detection<br>System", 490, 140, 200, 200,
+                      PROCESS + "fillColor=#dbe9f8;fontSize=14;")
+    admin = page.box("Administrator", 930, 200, 160, 80, ENTITY)
 
-    page.link(user, system, "start / retry command,<br>facial actions", FLOW + "exitY=0.25;entryY=0.38;entryX=0;")
-    page.link(system, user, "instructions, timer, warnings,<br>final status + reasons", FLOW + "exitX=0;exitY=0.62;entryY=0.75;")
-    page.link(camera, system, "video frames", FLOW)
-    page.link(admin, system, "verify-log request,<br>statistics request, thresholds", FLOW + "exitY=0.25;entryX=1;entryY=0.38;")
-    page.link(system, admin, "log integrity result, statistics,<br>manual-review cases", FLOW + "exitX=1;exitY=0.62;entryY=0.75;")
+    page.link(user, system, "face video, commands", FLOW + "exitX=1;exitY=0.25;entryX=0.02;entryY=0.4;")
+    page.link(system, user, "instructions, result", FLOW + "exitX=0.02;exitY=0.6;entryX=1;entryY=0.75;")
+    page.link(admin, system, "check request", FLOW + "exitX=0;exitY=0.25;entryX=0.98;entryY=0.4;")
+    page.link(system, admin, "log check, statistics", FLOW + "exitX=0.98;exitY=0.6;entryX=0;entryY=0.75;")
     return page
 
 
 def dfd_level1():
     page = Page("DFD Level 1")
-    title(page, "LiveGuard - Data Flow Diagram, Level 1",
-          "Circles = processes (one per module), open boxes = data stores, rectangles = external entities.")
-    user = page.box("User", 20, 150, 90, 60, ENTITY)
-    admin = page.box("Administrator /<br>Reviewer", 30, 640, 130, 60, ENTITY)
+    title(page, "LiveGuard - Data Flow Diagram, Level 1", "The system divided into five processes.")
+    user = page.box("User", 40, 180, 110, 60, ENTITY)
+    admin = page.box("Administrator", 40, 580, 120, 60, ENTITY)
 
     def process(number, text, x, y, colour):
         return page.box("<b>%s</b><br>%s" % (number, text), x, y, 150, 100, PROCESS + "fillColor=%s;" % colour)
 
-    p1 = process("1.0", "Capture and<br>pre-process frames", 250, 130, "#dbe9f8")
-    p2 = process("2.0", "Detect and<br>track face", 480, 130, "#e6defa")
-    p3 = process("3.0", "Verify liveness<br>(random challenges)", 760, 130, "#dcf2e1")
-    p4 = process("4.0", "Analyse video<br>(passive checks)", 480, 320, "#fbdada")
-    p5 = process("5.0", "Assess risk<br>and decide", 760, 360, "#fdecc8")
-    p6 = process("6.0", "Display and<br>report", 220, 360, "#d5f0ef")
-    p7 = process("7.0", "Log session and<br>enforce lockout", 760, 600, "#eceff2")
+    p1 = process("1.0", "Capture video,<br>find face", 260, 160, "#dbe9f8")
+    p2 = process("2.0", "Check<br>challenges", 510, 160, "#dcf2e1")
+    p3 = process("3.0", "Check video<br>for faking", 510, 340, "#fbdada")
+    p4 = process("4.0", "Decide<br>result", 760, 250, "#fdecc8")
+    p5 = process("5.0", "Save and<br>check records", 760, 560, "#eceff2")
+    d1 = page.box("D1  Audit log", 1010, 530, 140, 45, STORE)
+    d2 = page.box("D2  Session reports", 1010, 660, 140, 45, STORE)
 
-    d1 = page.box("D1  Configuration (thresholds)", 980, 250, 170, 36, STORE)
-    d2 = page.box("D2  Audit log<br>(HMAC chain)", 1000, 622, 160, 50, STORE)
-    d3 = page.box("D3  Session reports (CSV + chart)", 200, 560, 200, 36, STORE)
-    d4 = page.box("D4  Secret key", 980, 720, 170, 36, STORE)
-
-    page.link(user, p1, "camera stream,<br>start command", FLOW)
-    page.link(p1, p2, "frames", FLOW)
-    page.link(p1, p4, "frames", FLOW)
-    page.link(p2, p3, "landmarks,<br>tracking status", FLOW)
-    page.link(p2, p4, "face box,<br>face count", FLOW, label_at=-0.45)
-    page.link(p3, p5, "challenge<br>results", FLOW)
-    page.link(p4, p5, "indicators", FLOW)
-    page.link(p5, p6, "status, risk score, reasons", FLOW + "exitX=0.15;exitY=0.85;entryX=0.85;entryY=0.85;")
-    page.link(p3, p6, "instruction,<br>time left", FLOW + "dashed=1;exitX=0.1;exitY=0.8;entryX=0.8;entryY=0.1;",
-              points=[(710, 295), (400, 295)], label_at=-0.35)
-    page.link(p6, user, "instructions,<br>result screen", FLOW + "exitX=0;exitY=0.3;")
-    page.link(p5, p7, "final decision", FLOW)
-    page.link(p7, d2, "signed entry", FLOW + "exitX=0.93;exitY=0.25;entryX=0;entryY=0.1;")
-    page.link(d2, p7, "past entries", FLOW + "exitX=0;exitY=0.9;entryX=0.97;entryY=0.67;")
-    page.link(d4, p7, "key", FLOW)
-    page.link(p7, p6, "lockout time", FLOW + "exitX=0.05;exitY=0.3;entryX=0.6;entryY=1;")
-    page.link(p6, d3, "per-frame numbers,<br>chart", FLOW + "exitX=0.3;exitY=1;")
-    page.link(d1, p3, "limits", FLOW + "dashed=1;")
-    page.link(d1, p5, "weights", FLOW + "dashed=1;")
-    page.link(admin, p7, "verify / statistics request", FLOW + "exitX=1;exitY=0.1;entryX=0.02;entryY=0.38;")
-    page.link(p7, admin, "integrity result, statistics", FLOW + "exitX=0.1;exitY=0.8;entryX=1;entryY=0.9;")
+    page.link(user, p1, "face video,<br>commands", FLOW)
+    page.link(p1, p2, "face points", FLOW)
+    page.link(p1, p3, "frames", FLOW)
+    page.link(p2, user, "instructions", FLOW + "exitX=0.5;exitY=0;entryX=0.5;entryY=0;", points=[(585, 105), (95, 105)])
+    page.link(p2, p4, "challenge<br>results", FLOW)
+    page.link(p3, p4, "warning<br>signs", FLOW)
+    page.link(p4, user, "result", FLOW + "exitX=0.3;exitY=0.96;entryX=0.5;entryY=1;", points=[(805, 490), (95, 490)])
+    page.link(p4, p5, "result", FLOW + "exitX=0.6;exitY=0.99;entryX=0.6;entryY=0.01;")
+    page.link(p5, d1, "new entry", FLOW + "exitX=0.86;exitY=0.15;entryX=0;entryY=0.15;")
+    page.link(d1, p5, "old entries", FLOW + "exitX=0;exitY=0.85;entryX=0.99;entryY=0.42;")
+    page.link(p5, d2, "chart, numbers", FLOW + "exitX=0.93;exitY=0.75;entryX=0;entryY=0.5;")
+    page.link(admin, p5, "check request", FLOW + "exitX=1;exitY=0.25;entryX=0.02;entryY=0.4;")
+    page.link(p5, admin, "log check, statistics", FLOW + "exitX=0.03;exitY=0.65;entryX=1;entryY=0.75;")
     return page
 
 
 # ---------------------------------------------------------------------------
 def use_case():
     page = Page("Use Case")
-    title(page, "LiveGuard - Use Case and Misuse Case Diagram",
-          "White = normal use cases.  Red = misuse cases by an attacker and the use case that mitigates each one.")
-    actor = "shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=12;fontStyle=1;"
-    case = "ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b4b5c;fontSize=11;" + INK
-    inner = "ellipse;whiteSpace=wrap;html=1;fillColor=#dbe9f8;strokeColor=#3b78b8;fontSize=10;" + INK
-    misuse = "ellipse;whiteSpace=wrap;html=1;fillColor=#fbdada;strokeColor=#cf4a4a;fontSize=11;" + INK
+    title(page, "LiveGuard - Use Case Diagram", "Red = what an attacker may try.  Green arrow = the part of the system that stops it.")
+    actor = "shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=14;fontStyle=1;"
+    case = "ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b4b5c;fontSize=13;" + INK
+    inner = "ellipse;whiteSpace=wrap;html=1;fillColor=#dbe9f8;strokeColor=#3b78b8;fontSize=12;" + INK
+    misuse = "ellipse;whiteSpace=wrap;html=1;fillColor=#fbdada;strokeColor=#cf4a4a;fontSize=13;" + INK
     use = "html=1;endArrow=none;"
-    include = "html=1;dashed=1;endArrow=open;endSize=8;"
+    include = "html=1;dashed=1;endArrow=open;endSize=8;fontSize=12;"
 
-    page.box("LiveGuard", 200, 70, 660, 730, "rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;"
-             "fontSize=13;fillColor=none;strokeColor=#6b7a8c;fontColor=#6b7a8c;")
-    user = page.box("User", 60, 250, 40, 80, actor + "strokeColor=#3b78b8;fontColor=#3b78b8;")
-    admin = page.box("Administrator /<br>Reviewer", 60, 600, 40, 80, actor + "strokeColor=#2f9e58;fontColor=#2f9e58;")
-    attacker = page.box("Attacker", 1050, 330, 40, 80, actor + "strokeColor=#cf4a4a;fontColor=#cf4a4a;")
+    page.box("LiveGuard", 200, 70, 670, 630, "rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;"
+             "fontSize=14;fillColor=none;strokeColor=#6b7a8c;fontColor=#6b7a8c;")
+    user = page.box("User", 60, 240, 40, 80, actor + "strokeColor=#3b78b8;fontColor=#3b78b8;")
+    admin = page.box("Administrator", 60, 540, 40, 80, actor + "strokeColor=#2f9e58;fontColor=#2f9e58;")
+    attacker = page.box("Attacker", 1000, 300, 40, 80, actor + "strokeColor=#cf4a4a;fontColor=#cf4a4a;")
 
-    start = page.box("Start verification<br>session", 230, 215, 150, 60, case)
-    perform = page.box("Perform random<br>challenges", 230, 110, 150, 60, case)
-    view = page.box("View result<br>and reasons", 230, 320, 150, 60, case)
-    retry = page.box("Retry after<br>failure", 230, 433, 150, 60, case)
-    verify = page.box("Verify audit-log<br>integrity", 230, 540, 150, 60, case)
-    stats = page.box("View statistics /<br>session charts", 230, 635, 150, 60, case)
-    tune = page.box("Tune thresholds<br>(config.py)", 230, 725, 150, 55, case)
+    perform = page.box("Do random<br>challenges", 230, 110, 150, 60, case)
+    start = page.box("Start<br>verification", 230, 250, 150, 60, case)
+    view = page.box("See result<br>and reasons", 230, 390, 150, 60, case)
+    verify = page.box("Check the<br>audit log", 230, 500, 150, 60, case)
+    stats = page.box("See<br>statistics", 230, 610, 150, 60, case)
 
-    calibrate = page.box("Calibrate to<br>the user", 460, 221, 130, 44, inner)
-    analyse = page.box("Analyse video<br>(passive checks)", 460, 167, 130, 44, inner)
-    assess = page.box("Assess risk<br>and decide", 460, 275, 130, 44, inner)
-    record = page.box("Record signed<br>audit entry", 460, 329, 130, 44, inner)
-    lockout = page.box("Lock out after<br>3 failures", 460, 441, 130, 44, inner)
-    camera_error = page.box("Show camera /<br>no-face error", 460, 383, 130, 44, inner)
+    analyse = page.box("Check video<br>for faking", 470, 190, 130, 50, inner)
+    record = page.box("Save result<br>in log", 470, 255, 130, 50, inner)
+    lockout = page.box("Lock after<br>3 failures", 470, 330, 130, 50, inner)
 
-    photo = page.box("Show a photo<br>or frozen feed", 690, 110, 150, 60, misuse)
-    replay = page.box("Replay a recorded<br>or edited video", 690, 215, 150, 60, misuse)
-    swap = page.box("Swap person<br>during session", 690, 320, 150, 60, misuse)
-    brute = page.box("Retry until<br>challenges match", 690, 433, 150, 60, misuse)
-    tamper = page.box("Edit the log to<br>hide a failure", 690, 540, 150, 60, misuse)
+    photo = page.box("Show a<br>photo", 700, 100, 150, 60, misuse)
+    replay = page.box("Play a recorded<br>video", 700, 185, 150, 60, misuse)
+    brute = page.box("Keep trying<br>again", 700, 325, 150, 60, misuse)
+    tamper = page.box("Change<br>the log", 700, 500, 150, 60, misuse)
 
-    for target in (start, perform, view, retry):
+    for target in (perform, start, view):
         page.link(user, target, "", use)
-    for target in (verify, stats, tune):
+    for target in (verify, stats):
         page.link(admin, target, "", use)
-    for target in (photo, replay, swap, brute, tamper):
+    for target in (photo, replay, brute, tamper):
         page.link(attacker, target, "", use + "strokeColor=#cf4a4a;")
 
-    for target in (calibrate, analyse, assess, record):
-        page.link(start, target, "&#171;include&#187;", include)
-    page.link(camera_error, start, "&#171;extend&#187;", include)
-    page.link(lockout, retry, "&#171;extend&#187;", include)
+    page.link(start, analyse, "&#171;include&#187;", include)
+    page.link(start, record, "&#171;include&#187;", include)
+    page.link(lockout, start, "&#171;extend&#187;", include)
 
-    mitigate = include + "strokeColor=#2f9e58;fontColor=#2f9e58;"
-    page.link(perform, photo, "&#171;mitigates&#187;", mitigate + "exitX=0.98;exitY=0.35;entryX=0.02;entryY=0.35;")
-    page.link(analyse, photo, "&#171;mitigates&#187;", mitigate + "exitX=0.95;exitY=0.3;entryX=0.15;entryY=0.86;", label_at=-0.15)
-    page.link(perform, replay, "&#171;mitigates&#187;", mitigate + "exitX=0.98;exitY=0.65;entryX=0.1;entryY=0.2;",
-              points=[(655, 153)], label_at=-0.35)
-    page.link(analyse, swap, "&#171;mitigates&#187;", mitigate + "exitX=0.95;exitY=0.75;entryX=0.1;entryY=0.2;")
-    page.link(lockout, brute, "&#171;mitigates&#187;", mitigate)
-    page.link(verify, tamper, "&#171;mitigates&#187;", mitigate)
+    stops = include + "strokeColor=#2f9e58;fontColor=#2f9e58;"
+    page.link(perform, photo, "stops", stops + "exitX=0.98;exitY=0.4;entryX=0.02;entryY=0.4;")
+    page.link(perform, replay, "stops", stops + "exitX=0.96;exitY=0.7;entryX=0.05;entryY=0.28;")
+    page.link(analyse, replay, "stops", stops)
+    page.link(lockout, brute, "stops", stops)
+    page.link(verify, tamper, "stops", stops)
     return page
 
 
