@@ -136,4 +136,16 @@ photo tilting, second face, log tampering, lockout, no stored images, moving-hea
 ## Diagrams
 
 - `docs/diagrams/*.png` — architecture, session flow, decision rules, threat model, audit chain, measurements (drawn with matplotlib).
-- `docs/diagrams/liveguard_diagrams.drawio` — ER diagram, DFD level 0 and 1, use-case / misuse-case diagram (open at <https://app.diagrams.net>).
+- `docs/diagrams/liveguard_diagrams.drawio` — the four diagrams below, drawn in draw.io. [Open them online in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FZenabNoor%2Fliveguard-liveness-detection%2Fmain%2Fdocs%2Fdiagrams%2Fliveguard_diagrams.drawio).
+
+### ER diagram
+![ER diagram](docs/diagrams/drawio_er_diagram.png)
+
+### Data flow diagram, level 0
+![DFD level 0](docs/diagrams/drawio_dfd_level_0.png)
+
+### Data flow diagram, level 1
+![DFD level 1](docs/diagrams/drawio_dfd_level_1.png)
+
+### Use case and misuse case diagram
+![Use case diagram](docs/diagrams/drawio_use_case.png)
