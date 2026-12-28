@@ -195,7 +195,7 @@ for index, (name, words) in enumerate(steps):
     text(slide, left + 0.25, 2.55, 3.2, 1.6, [(words, 14, False, INK, 0)])
     if index < 2:
         arrow(slide, left + 3.72, 2.75, 0.46, 0.4)
-stat(slide, 0.6, 4.6, 3.7, "48", "possible challenge sequences (24 orders x 2 blink counts)")
+stat(slide, 0.6, 4.6, 3.7, "42", "possible challenge sequences (24 orders, with 2 or 3 blinks)")
 stat(slide, 4.8, 4.6, 3.7, "0.6-1.8 s", "random delay before each challenge appears")
 stat(slide, 9.0, 4.6, 3.7, "3 fails", "in a row lock new attempts for 60 seconds")
 
@@ -341,7 +341,7 @@ slide = new_slide("What it does not do yet, and what comes next",
                   "Real use: a liveness gate before another check - exam or attendance check-in, kiosks, "
                   "wallet or bank on-boarding - always as one layer.")
 columns = [("Limitations", RED, RED_TINT,
-            ["48 challenge sequences is a small space",
+            ["42 challenge sequences is a small space",
              "A real-time deepfake or 3-D mask may pass",
              "Proves liveness, not identity",
              "Log key and clock are on the same computer",
